@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة ROAS ونقطة التعادل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #dbeafe;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+            --radius-lg: 16px;
+        }
+
+        body {
+            font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding: 24px 0;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.125rem;
+            font-weight: 400;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 20px 24px;
+        }
+
+        .card-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group:last-of-type {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text);
+            font-size: 0.9375rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper .prefix {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 14px 16px;
+            padding-left: 48px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--card-bg);
+            transition: all 0.2s ease;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .input-wrapper input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .input-wrapper input[readonly] {
+            background: var(--bg);
+            cursor: not-allowed;
+        }
+
+        .help-text {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-calculate {
+            width: 100%;
+            padding: 16px 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1.0625rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 8px;
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-calculate:active {
+            transform: translateY(0);
+        }
+
+        .results-section {
+            margin-top: 24px;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 20px;
+            margin-bottom: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .result-card:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow);
+        }
+
+        .result-card.profitable {
+            border-left: 4px solid var(--success);
+        }
+
+        .result-card.loss {
+            border-left: 4px solid var(--danger);
+        }
+
+        .result-card.break-even {
+            border-left: 4px solid var(--warning);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .result-title {
+            font-size: 0.9375rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .result-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .result-value.success {
+            color: var(--success);
+        }
+
+        .result-value.danger {
+            color: var(--danger);
+        }
+
+        .result-value.warning {
+            color: var(--warning);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 0.875rem;
+            font-weight: 700;
+        }
+
+        .status-badge.profitable {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .status-badge.loss {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .status-badge.break-even {
+            background: var(--warning-light);
+            color: var(--warning);
+        }
+
+        .status-badge svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .formulas {
+            background: var(--bg);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .formulas h4 {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .formula-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .formula-row:last-child {
+            border-bottom: none;
+        }
+
+        .formula-label {
+            font-weight: 500;
+        }
+
+        .formula-value {
+            font-family: monospace;
+            direction: ltr;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .card-body {
+                padding: 20px 16px;
+            }
+
+            .result-value {
+                font-size: 1.5rem;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .input-error {
+            border-color: var(--danger) !important;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 0.8125rem;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>حاسبة ROAS ونقطة التعادل</h1>
+            <p class="subtitle">احسب عائد إنفاقك الإعلاني وحدد ما إذا كانت حملتك رابحة</p>
+        </header>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    بيانات الحملة الإعلانية
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="input-group">
+                    <label for="totalBudget">الميزانية الإجمالية (إجمالي الإنفاق)</label>
+                    <div class="input-wrapper">
+                        <span class="prefix">ر.س</span>
+                        <input type="number" id="totalBudget" placeholder="مثال: 5000" min="0" step="0.01" required>
+                    </div>
+                    <p class="help-text">إجمالي المبلغ المنفق على الإعلانات</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="productPrice">سعر بيع المنتج</label>
+                    <div class="input-wrapper">
+                        <span class="prefix">ر.س</span>
+                        <input type="number" id="productPrice" placeholder="مثال: 200" min="0" step="0.01" required>
+                    </div>
+                    <p class="help-text">السعر الذي تبيع به المنتج للعميل</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="productCost">تكلفة المنتج (COGS)</label>
+                    <div class="input-wrapper">
+                        <span class="prefix">ر.س</span>
+                        <input type="number" id="productCost" placeholder="مثال: 80" min="0" step="0.01" required>
+                    </div>
+                    <p class="help-text">تكلفة تصنيع أو شراء المنتج (لا تشمل تكاليف الإعلانات)</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="salesCount">عدد المبيعات</label>
+                    <div class="input-wrapper">
+                        <span class="prefix">📦</span>
+                        <input type="number" id="salesCount" placeholder="مثال: 50" min="0" step="1" required>
+                    </div>
+                    <p class="help-text">عدد الوحدات المباعة من خلال الحملة</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="additionalCosts">تكاليف إضافية (اختياري)</label>
+                    <div class="input-wrapper">
+                        <span class="prefix">ر.س</span>
+                        <input type="number" id="additionalCosts" placeholder="مثال: 500" min="0" step="0.01" value="0">
+                    </div>
+                    <p class="help-text">تكاليف الشحن، التغليف، رسوم المنصة، إلخ (لكل طلب)</p>
+                </div>
+
+                <button class="btn-calculate" id="calculateBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; margin-left: 8px; vertical-align: middle;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="6" x2="12" y2="12"></line>
+                        <line x1="12" y1="12" x2="16" y2="16"></line>
+                    </svg>
+                    احسب النتائج
+                </button>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection" class="hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 20V10"></path>
+                            <path d="M12 20V4"></path>
+                            <path d="M6 20V14"></path>
+                        </svg>
+                        النتائج
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div class="result-card" id="roasCard">
+                        <div class="result-header">
+                            <span class="result-title">ROAS (العائد على الإنفاق الإعلاني)</span>
+                            <span class="result-value" id="roasValue">-</span>
+                        </div>
+                        <div class="formulas">
+                            <div class="formula-row">
+                                <span class="formula-label">الصيغة:</span>
+                                <span class="formula-value">الإيرادات الإجمالية ÷ الميزانية الإجمالية</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-card" id="cpaCard">
+                        <div class="result-header">
+                            <span class="result-title">CPA (تكلفة الاستحواذ)</span>
+                            <span class="result-value" id="cpaValue">-</span>
+                        </div>
+                        <div class="formulas">
+                            <div class="formula-row">
+                                <span class="formula-label">الصيغة:</span>
+                                <span class="formula-value">الميزانية الإجمالية ÷ عدد المبيعات</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-card" id="breakEvenCard">
+                        <div class="result-header">
+                            <span class="result-title">نقطة التعادل (Break-even ROAS)</span>
+                            <span class="result-value" id="breakEvenValue">-</span>
+                        </div>
+                        <div class="formulas">
+                            <div class="formula-row">
+                                <span class="formula-label">الصيغة:</span>
+                                <span class="formula-value">1 ÷ هامش الربح (كمضاعف)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-card" id="profitCard">
+                        <div class="result-header">
+                            <span class="result-title">الربح/الخسارة الصافي</span>
+                            <span class="result-value" id="profitValue">-</span>
+                        </div>
+                        <div class="formulas">
+                            <div class="formula-row">
+                                <span class="formula-label">الصيغة:</span>
+                                <span class="formula-value">الإيرادات - (الميزانية + تكلفة البضاعة + التكاليف الإضافية)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="result-card" id="statusCard">
+                        <div class="result-header">
+                            <span class="result-title">حالة الحملة</span>
+                            <span class="status-badge" id="statusBadge">
+                                <svg id="statusIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></svg>
+                                <span id="statusText">-</span>
+                            </span>
+                        </div>
+                        <p id="statusDescription" style="margin-top: 12px; color: var(--text-muted); font-size: 0.9375rem;"></p>
+                    </div>
+
+                    <div class="result-card" id="marginCard">
+                        <div class="result-header">
+                            <span class="result-title">هامش الربح لكل وحدة</span>
+                            <span class="result-value" id="marginValue">-</span>
+                        </div>
+                        <div class="formulas">
+                            <div class="formula-row">
+                                <span class="formula-label">الصيغة:</span>
+                                <span class="formula-value">سعر البيع - تكلفة المنتج - التكاليف الإضافية</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer style="text-align: center; margin-top: 32px; padding: 16px; color: var(--text-muted); font-size: 0.875rem;">
+            <p>حاسبة ROAS ونقطة التعادل - أداة مجانية لتحليل الحملات الإعلانية</p>
+        </footer>
+    </div>
+
+    <script>
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resultsSection = document.getElementById('resultsSection');
+
+        const inputs = {
+            totalBudget: document.getElementById('totalBudget'),
+            productPrice: document.getElementById('productPrice'),
+            productCost: document.getElementById('productCost'),
+            salesCount: document.getElementById('salesCount'),
+            additionalCosts: document.getElementById('additionalCosts')
+        };
+
+        const outputs = {
+            roasValue: document.getElementById('roasValue'),
+            cpaValue: document.getElementById('cpaValue'),
+            breakEvenValue: document.getElementById('breakEvenValue'),
+            profitValue: document.getElementById('profitValue'),
+            statusBadge: document.getElementById('statusBadge'),
+            statusIcon: document.getElementById('statusIcon'),
+            statusText: document.getElementById('statusText'),
+            statusDescription: document.getElementById('statusDescription'),
+            marginValue: document.getElementById('marginValue'),
+            roasCard: document.getElementById('roasCard'),
+            cpaCard: document.getElementById('cpaCard'),
+            breakEvenCard: document.getElementById('breakEvenCard'),
+            profitCard: document.getElementById('profitCard'),
+            statusCard: document.getElementById('statusCard'),
+            marginCard: document.getElementById('marginCard')
+        };
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('ar-SA', {
+                style: 'currency',
+                currency: 'SAR',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value);
+        }
+
+        function formatNumber(value, decimals = 2) {
+            return new Intl.NumberFormat('ar-SA', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            }).format(value);
+        }
+
+        function formatRatio(value) {
+            return new Intl.NumberFormat('ar-SA', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value) + 'x';
+        }
+
+        function validateInputs() {
+            let isValid = true;
+            const requiredFields = ['totalBudget', 'productPrice', 'productCost', 'salesCount'];
+
+            requiredFields.forEach(field => {
+                const input = inputs[field];
+                const value = parseFloat(input.value);
+
+                if (input.value === '' || isNaN(value) || value < 0) {
+                    input.classList.add('input-error');
+                    isValid = false;
+                } else {
+                    input.classList.remove('input-error');
+                }
+            });
+
+            // Check sales count > 0
+            const sales = parseFloat(inputs.salesCount.value);
+            if (sales <= 0) {
+                inputs.salesCount.classList.add('input-error');
+                isValid = false;
+            }
+
+            // Check product price > product cost
+            const price = parseFloat(inputs.productPrice.value);
+            const cost = parseFloat(inputs.productCost.value);
+            if (price <= cost) {
+                inputs.productPrice.classList.add('input-error');
+                inputs.productCost.classList.add('input-error');
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function calculate() {
+            if (!validateInputs()) {
+                return;
+            }
+
+            const totalBudget = parseFloat(inputs.totalBudget.value);
+            const productPrice = parseFloat(inputs.productPrice.value);
+            const productCost = parseFloat(inputs.productCost.value);
+            const salesCount = parseFloat(inputs.salesCount.value);
+            const additionalCosts = parseFloat(inputs.additionalCosts.value) || 0;
+
+            // Calculations
+            const totalRevenue = productPrice * salesCount;
+            const totalCOGS = productCost * salesCount;
+            const totalAdditionalCosts = additionalCosts * salesCount;
+            const totalCosts = totalBudget + totalCOGS + totalAdditionalCosts;
+
+            const roas = totalRevenue / totalBudget;
+            const cpa = totalBudget / salesCount;
+            const profitPerUnit = productPrice - productCost - additionalCosts;
+            const profitMargin = profitPerUnit / productPrice;
+            const breakEvenROAS = profitMargin > 0 ? 1 / profitMargin : Infinity;
+            const netProfit = totalRevenue - totalCosts;
+
+            // Update UI
+            outputs.roasValue.textContent = formatRatio(roas);
+            outputs.roasValue.className = 'result-value ' + (roas >= breakEvenROAS ? 'success' : 'danger');
+
+            outputs.cpaValue.textContent = formatCurrency(cpa);
+
+            outputs.breakEvenValue.textContent = isFinite(breakEvenROAS) ? formatRatio(breakEvenROAS) : 'غير قابل للحساب';
+            outputs.breakEvenValue.className = 'result-value ' + (isFinite(breakEvenROAS) ? '' : 'warning');
+
+            outputs.profitValue.textContent = formatCurrency(netProfit);
+            outputs.profitValue.className = 'result-value ' + (netProfit >= 0 ? 'success' : 'danger');
+
+            outputs.marginValue.textContent = formatCurrency(profitPerUnit);
+            outputs.marginValue.className = 'result-value ' + (profitPerUnit > 0 ? 'success' : 'danger');
+
+            // Status badge
+            let statusClass, statusIcon, statusText, statusDesc;
+
+            if (netProfit > 0) {
+                statusClass = 'profitable';
+                statusIcon = '<polyline points="20 6 9 17 4 12"></polyline>';
+                statusText = 'الحملة رابحة ✓';
+                statusDesc = `تهانينا! حملتك تحقق ربحاً صافياً قدره ${formatCurrency(netProfit)}. ROAS الحالي (${formatRatio(roas)}) أعلى من نقطة التعادل (${isFinite(breakEvenROAS) ? formatRatio(breakEvenROAS) : 'غير قابل للحساب'}).`;
+            } else if (netProfit === 0) {
+                statusClass = 'break-even';
+                statusIcon = '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>';
+                statusText = 'نقطة التعادل ⚖';
+                statusDesc = 'حملتك في نقطة التعادل بالضبط. لا ربح ولا خسارة. أي زيادة في المبيعات أو انخفاض في التكاليف ستحقق ربحاً.';
+            } else {
+                statusClass = 'loss';
+                statusIcon = '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>';
+                statusText = 'الحملة خاسرة ✗';
+                statusDesc = `تحذير: حملتك تخسر ${formatCurrency(Math.abs(netProfit))}. ROAS الحالي (${formatRatio(roas)}) أقل من نقطة التعادل (${isFinite(breakEvenROAS) ? formatRatio(breakEvenROAS) : 'غير قابل للحساب'}). يُنصح بمراجعة التكاليف أو تحسين الاستهداف.`;
+            }
+
+            outputs.statusBadge.className = 'status-badge ' + statusClass;
+            outputs.statusIcon.innerHTML = statusIcon;
+            outputs.statusText.textContent = statusText;
+            outputs.statusDescription.textContent = statusDesc;
+
+            // Update card borders
+            [outputs.roasCard, outputs.cpaCard, outputs.breakEvenCard, outputs.profitCard, outputs.statusCard, outputs.marginCard].forEach(card => {
+                card.classList.remove('profitable', 'loss', 'break-even');
+                card.classList.add(statusClass);
+            });
+
+            resultsSection.classList.remove('hidden');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Event listeners
+        calculateBtn.addEventListener('click', calculate);
+
+        // Allow Enter key to calculate
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    calculate();
+                }
+            });
+        });
+
+        // Real-time validation feedback
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('input', () => {
+                const value = parseFloat(input.value);
+                if (input.value !== '' && !isNaN(value) && value >= 0) {
+                    input.classList.remove('input-error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
